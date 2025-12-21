@@ -1,0 +1,7 @@
+database:
+  url: "jdbc:h2:./data/configdb;AUTO_SERVER=TRUE"
+  username: "sa"
+  password: ""
+  
+server:
+  port: 7070
