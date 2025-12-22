@@ -2,6 +2,7 @@ package com.tk.jaavalin.config
 
 
 import com.tk.jaavalin.config.models.Property
+import com.tk.jaavalin.log
 import org.jdbi.v3.core.Jdbi
 import org.yaml.snakeyaml.Yaml
 
@@ -13,36 +14,20 @@ class ConfigService(private val jdbi: Jdbi) {
         CREATE TABLE IF NOT EXISTS properties (
             application_name VARCHAR(255) NOT NULL,
             profile VARCHAR(255) NOT NULL,
-            label VARCHAR(255) NOT NULL,
             property_key VARCHAR(255) NOT NULL,
             property_value TEXT NOT NULL,
-            PRIMARY KEY (application_name, profile, label, property_key)
+            PRIMARY KEY (application_name, profile, property_key)
         )
     """
             )
         }
     }
 
-    fun getPropertiesAsYaml(app: String, profile: String, label: String): String {
-        val props = jdbi.withHandle<List<Property>, Exception> {
-            it.createQuery(
-                """ SELECT application_name, profile, label, property_key, property_value 
-                                      FROM properties 
-                                      WHERE application_name = :app AND profile = :profile AND label = :label """
-            )
-                .bind("app", app)
-                .bind("profile", profile)
-                .bind("label", label)
-                .mapTo(Property::class.java)
-                .list()
-        }
-        return convertToYaml(props)
-    }
 
     fun getPropertiesAsYamlByAppAndProfile(app: String, profile: String): String {
         val props = jdbi.withHandle<List<Property>, Exception> {
             it.createQuery(
-                """ SELECT application_name, profile, label, property_key, property_value 
+                """ SELECT application_name as applicationName, profile, property_key as propertyKey, property_value as propertyValue 
                                       FROM properties 
                                       WHERE application_name = :app AND profile = :profile"""
             )
@@ -54,22 +39,21 @@ class ConfigService(private val jdbi: Jdbi) {
         return convertToYaml(props)
     }
 
-    fun getProperties(app: String, profile: String, label: String) = jdbi.withHandle<List<Property>, Exception> {
+    fun getProperties(app: String, profile: String) = jdbi.withHandle<List<Property>, Exception> {
         it.createQuery(
-            """ SELECT application_name, profile, label, property_key, property_value 
+            """ SELECT application_name as applicationName, profile, property_key as propertyKey, property_value as propertyValue 
                                   FROM properties 
-                                  WHERE application_name = :app AND profile = :profile AND label = :label """
+                                  WHERE application_name = :app AND profile = :profile """
         )
             .bind("app", app)
             .bind("profile", profile)
-            .bind("label", label)
             .mapTo(Property::class.java)
             .list()
     }
 
     fun getPropertiesByAppAndProfile(app: String, profile: String) = jdbi.withHandle<List<Property>, Exception> {
         it.createQuery(
-            """ SELECT application_name, profile, label, property_key, property_value 
+            """ SELECT application_name as applicationName, profile, property_key as propertyKey, property_value as propertyValue 
                                   FROM properties 
                                   WHERE application_name = :app AND profile = :profile"""
         )
@@ -92,64 +76,44 @@ class ConfigService(private val jdbi: Jdbi) {
             .list()
     }
 
-    fun getLabels(app: String, profile: String) = jdbi.withHandle<List<String>, Exception> {
-        it.createQuery("SELECT DISTINCT label FROM properties WHERE application_name = :app AND profile = :profile ORDER BY label")
-            .bind("app", app)
-            .bind("profile", profile)
-            .mapTo(String::class.java)
-            .list()
-    }
 
-
-    fun upsertProperty(prop: Property) = jdbi.withHandle<Unit, Exception> {
-        // Check if property exists
-        val exists = it.createQuery(
-            "SELECT COUNT(*) FROM properties WHERE application_name = :app AND profile = :profile AND label = :label AND property_key = :key"
+    fun insertProperty(prop: Property) = jdbi.withHandle<Unit, Exception> {
+        // Insert new property
+        val execute = it.createUpdate(
+            """INSERT INTO properties (application_name, profile, property_key, property_value)
+                   VALUES (:applicationName, :profile, :propertyKey, :propertyValue)"""
         )
-            .bind("app", prop.applicationName)
+            .bind("applicationName", prop.applicationName)
             .bind("profile", prop.profile)
-            .bind("label", prop.label)
-            .bind("key", prop.propertyKey)
-            .mapTo(Int::class.java)
-            .first() > 0
-
-        if (exists) {
-            // Update existing property
-            it.createUpdate(
-                """UPDATE properties 
-                   SET property_value = :propertyValue 
-                   WHERE application_name = :applicationName 
-                   AND profile = :profile 
-                   AND label = :label 
-                   AND property_key = :propertyKey"""
-            )
-                .bind("propertyValue", prop.propertyValue)
-                .bind("applicationName", prop.applicationName)
-                .bind("profile", prop.profile)
-                .bind("label", prop.label)
-                .bind("propertyKey", prop.propertyKey)
-                .execute()
-        } else {
-            // Insert new property
-            it.createUpdate(
-                """INSERT INTO properties (application_name, profile, label, property_key, property_value)
-                   VALUES (:applicationName, :profile, :label, :propertyKey, :propertyValue)"""
-            )
-                .bind("applicationName", prop.applicationName)
-                .bind("profile", prop.profile)
-                .bind("label", prop.label)
-                .bind("propertyKey", prop.propertyKey)
-                .bind("propertyValue", prop.propertyValue)
-                .execute()
-        }
+            .bind("propertyKey", prop.propertyKey)
+            .bind("propertyValue", prop.propertyValue)
+            .execute()
+        log.info("Inserted property: $prop successfully: $execute")
     }
 
-    fun deleteProperty(app: String, profile: String, label: String, key: String) = jdbi.withHandle<Unit, Exception> {
-        it.createUpdate("""DELETE FROM properties WHERE application_name = :app AND profile = :profile AND label = :label AND property_key = :key""")
+    fun updateProperty(prop: Property) = jdbi.withHandle<Unit, Exception> {
+        // Update the property
+        val execute = it.createUpdate(
+            """update properties 
+                |     set property_value = :propertyValue 
+                |     where application_name = :applicationName 
+                |     and profile = :profile 
+                |     and property_key = :propertyKey""".trimMargin()
+        )
+            .bind("applicationName", prop.applicationName)
+            .bind("profile", prop.profile)
+            .bind("propertyKey", prop.propertyKey)
+            .bind("propertyValue", prop.propertyValue)
+            .execute()
+        log.info("updated property: $prop successfully: $execute")
+    }
+
+    fun deleteProperty(app: String, profile: String, key: String) = jdbi.withHandle<Unit, Exception> {
+        it.createUpdate("""DELETE FROM properties WHERE application_name = :app AND profile = :profile AND property_key = :key""")
             .bind("app", app)
             .bind("profile", profile)
-            .bind("label", label)
             .bind("key", key)
+            .execute()
     }
 
     private fun convertToYaml(props: List<Property>): String {

@@ -68,9 +68,10 @@ fun adminPage(): String = buildString {
                                 +"View Configuration"
                             }
                             form {
-                                attributes["hx-get"] = "/admin/properties"
+                                attributes["hx-get"] = "/plt/configserver/admin/properties"
                                 attributes["hx-target"] = "#properties-list"
                                 attributes["hx-trigger"] = "submit"
+                                attributes["hx-swap"] = "innerHTML"
 
                                 div {
                                     attributes["class"] = "grid grid-cols-1 md:grid-cols-3 gap-4 mb-4"
@@ -85,34 +86,24 @@ fun adminPage(): String = buildString {
                                             attributes["class"] = "w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jade-800"
                                         }
                                     }
-                                    div {
-                                        label {
-                                            attributes["class"] = "block text-sm font-medium text-gray-700 mb-2"
-                                            +"Profile"
-                                        }
-                                        input(type = InputType.text, name = "profile") {
-                                            required = true
-                                            placeholder = "e.g., production"
-                                            attributes["class"] = "w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jade-800"
-                                        }
+                                div {
+                                    label {
+                                        attributes["class"] = "block text-sm font-medium text-gray-700 mb-2"
+                                        +"Profile"
                                     }
-                                    div {
-                                        label {
-                                            attributes["class"] = "block text-sm font-medium text-gray-700 mb-2"
-                                            +"Label (optional)"
-                                        }
-                                        input(type = InputType.text, name = "label") {
-                                            placeholder = "e.g., master"
-                                            attributes["class"] = "w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jade-800"
-                                        }
+                                    input(type = InputType.text, name = "profile") {
+                                        required = true
+                                        placeholder = "e.g., production"
+                                        attributes["class"] = "w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jade-800"
                                     }
                                 }
-                                div {
-                                    attributes["class"] = "flex gap-2"
-                                    button(type = ButtonType.submit) {
-                                        attributes["class"] = "bg-green-800 text-white px-6 py-2 rounded-lg font-semibold hover:bg-green-900 transition-colors"
-                                        +"Search"
-                                    }
+                            }
+                            div {
+                                attributes["class"] = "flex gap-2"
+                                button(type = ButtonType.submit) {
+                                    attributes["class"] = "bg-green-800 text-white px-6 py-2 rounded-lg font-semibold hover:bg-green-900 transition-colors"
+                                    +"Search"
+                                }
                                 }
                             }
                         }
@@ -139,8 +130,9 @@ fun adminPage(): String = buildString {
                             }
                             form {
                                 id = "add-form"
-                                attributes["hx-post"] = "/admin/properties"
+                                attributes["hx-post"] = "/plt/configserver/admin/properties"
                                 attributes["hx-target"] = "#properties-list"
+                                attributes["hx-swap"] = "innerHTML"
 
                                 div {
                                     attributes["class"] = "space-y-4"
@@ -160,16 +152,6 @@ fun adminPage(): String = buildString {
                                             +"Profile"
                                         }
                                         input(type = InputType.text, name = "profile") {
-                                            required = true
-                                            attributes["class"] = "w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jade-800"
-                                        }
-                                    }
-                                    div {
-                                        label {
-                                            attributes["class"] = "block text-sm font-medium text-gray-700 mb-2"
-                                            +"Label"
-                                        }
-                                        input(type = InputType.text, name = "label") {
                                             required = true
                                             attributes["class"] = "w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jade-800"
                                         }
@@ -207,6 +189,15 @@ fun adminPage(): String = buildString {
                                         +"Clear"
                                     }
                                 }
+                                script {
+                                    unsafe {
+                                        raw("""
+                                            htmx.on('#add-form', 'htmx:afterSwap', function() {
+                                                document.getElementById('add-form').reset();
+                                            });
+                                        """)
+                                    }
+                                }
                             }
                         }
                     }
@@ -216,17 +207,16 @@ fun adminPage(): String = buildString {
     }
 }
 
-fun editPropertyValueHtml(app: String, profile: String, label: String, key: String, value: String): String = buildString {
+fun editPropertyValueHtml(app: String, profile: String, key: String, value: String): String = buildString {
     appendHTML().div {
-        id = "value-view-${app}-${profile}-${label}-${key}".replace(".", "-")
+        id = "value-view-${app}-${profile}-${key}".replace(".", "-")
         form {
-            attributes["hx-put"] = "/admin/properties"
-            attributes["hx-target"] = "#value-view-${app}-${profile}-${label}-${key}".replace(".", "-")
+            attributes["hx-put"] = "/plt/configserver/admin/properties"
+            attributes["hx-target"] = "#value-view-${app}-${profile}-${key}".replace(".", "-")
             attributes["hx-swap"] = "outerHTML"
 
             hiddenInput(name = "applicationName") { this.value = app }
             hiddenInput(name = "profile") { this.value = profile }
-            hiddenInput(name = "label") { this.value = label }
             hiddenInput(name = "propertyKey") { this.value = key }
 
             div {
@@ -242,8 +232,8 @@ fun editPropertyValueHtml(app: String, profile: String, label: String, key: Stri
                 }
                 button(type = ButtonType.button) {
                     attributes["class"] = "bg-gray-500 text-white px-3 py-2 rounded text-sm font-semibold hover:bg-gray-600 transition-colors whitespace-nowrap"
-                    attributes["hx-get"] = "/admin/properties/cancel?app=${app}&profile=${profile}&label=${label}&key=${key}&value=${value}"
-                    attributes["hx-target"] = "#value-view-${app}-${profile}-${label}-${key}".replace(".", "-")
+                    attributes["hx-get"] = "/plt/configserver/admin/properties/cancel?app=${app}&profile=${profile}&key=${key}&value=${value}"
+                    attributes["hx-target"] = "#value-view-${app}-${profile}-${key}".replace(".", "-")
                     attributes["hx-swap"] = "outerHTML"
                     +"Cancel"
                 }
@@ -252,12 +242,12 @@ fun editPropertyValueHtml(app: String, profile: String, label: String, key: Stri
     }
 }
 
-fun cancelEditPropertyValueHtml(app: String, profile: String, label: String, key: String, value: String): String = buildString {
+fun cancelEditPropertyValueHtml(app: String, profile: String, key: String, value: String): String = buildString {
     appendHTML().div {
-        id = "value-view-${app}-${profile}-${label}-${key}".replace(".", "-")
+        id = "value-view-${app}-${profile}-${key}".replace(".", "-")
         attributes["class"] = "cursor-pointer text-gray-700 hover:text-jade-800 break-all"
-        attributes["hx-get"] = "/admin/properties/edit?app=${app}&profile=${profile}&label=${label}&key=${key}&value=${value}"
-        attributes["hx-target"] = "#value-view-${app}-${profile}-${label}-${key}".replace(".", "-")
+        attributes["hx-get"] = "/plt/configserver/admin/properties/edit?app=${app}&profile=${profile}&key=${key}&value=${value}"
+        attributes["hx-target"] = "#value-view-${app}-${profile}-${key}".replace(".", "-")
         attributes["hx-swap"] = "outerHTML"
         +value
     }
@@ -299,7 +289,7 @@ fun propertiesListHtml(props: List<Property>): String = buildString {
                         props.forEach { prop ->
                             tr {
                                 attributes["class"] = "border-b border-gray-200 hover:bg-gray-50 transition-colors"
-                                attributes["id"] = "prop-${prop.applicationName}-${prop.profile}-${prop.label}-${prop.propertyKey}".replace(".", "-")
+                                attributes["id"] = "prop-${prop.applicationName}-${prop.profile}-${prop.propertyKey}".replace(".", "-")
 
                                 // Property Key
                                 td {
@@ -312,10 +302,10 @@ fun propertiesListHtml(props: List<Property>): String = buildString {
                                     attributes["class"] = "px-4 py-3 text-sm"
 
                                     div {
-                                        id = "value-view-${prop.applicationName}-${prop.profile}-${prop.label}-${prop.propertyKey}".replace(".", "-")
+                                        id = "value-view-${prop.applicationName}-${prop.profile}-${prop.propertyKey}".replace(".", "-")
                                         attributes["class"] = "cursor-pointer text-gray-700 hover:text-jade-800 break-all"
-                                        attributes["hx-get"] = "/admin/properties/edit?app=${prop.applicationName}&profile=${prop.profile}&label=${prop.label}&key=${prop.propertyKey}&value=${prop.propertyValue}"
-                                        attributes["hx-target"] = "#value-view-${prop.applicationName}-${prop.profile}-${prop.label}-${prop.propertyKey}".replace(".", "-")
+                                        attributes["hx-get"] = "/plt/configserver/admin/properties/edit?app=${prop.applicationName}&profile=${prop.profile}&key=${prop.propertyKey}&value=${prop.propertyValue}"
+                                        attributes["hx-target"] = "#value-view-${prop.applicationName}-${prop.profile}-${prop.propertyKey}".replace(".", "-")
                                         attributes["hx-swap"] = "outerHTML"
                                         +prop.propertyValue
                                     }
@@ -327,9 +317,9 @@ fun propertiesListHtml(props: List<Property>): String = buildString {
                                     attributes["class"] = "px-4 py-3 text-center"
                                     button {
                                         attributes["class"] = "bg-red-600 text-white px-3 py-1 rounded text-sm font-semibold hover:bg-red-700 transition-colors"
-                                        attributes["hx-delete"] = "/admin/properties?app=${prop.applicationName}&profile=${prop.profile}&label=${prop.label}&key=${prop.propertyKey}"
-                                        attributes["hx-target"] = "#prop-${prop.applicationName}-${prop.profile}-${prop.label}-${prop.propertyKey}".replace(".", "-")
-                                        attributes["hx-swap"] = "outerHTML swap:1s"
+                                        attributes["hx-delete"] = "/plt/configserver/admin/properties?app=${prop.applicationName}&profile=${prop.profile}&key=${prop.propertyKey}"
+                                        attributes["hx-target"] = "#prop-${prop.applicationName}-${prop.profile}-${prop.propertyKey}".replace(".", "-")
+                                        attributes["hx-swap"] = "delete swap:1s"
                                         attributes["hx-confirm"] = "Are you sure you want to delete this property?"
                                         +"Delete"
                                     }
