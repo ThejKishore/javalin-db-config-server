@@ -1,6 +1,30 @@
-package com.tk.jaavalin.config.admin
+Create a htmx file using the kotlin-html-dsl library.
 
+Ensure that the file is valid HTML Layout that uses the htmx library and tailwind css with primary color as green-800 or green-900.
+The Layout should be responsive and mobile friendly.
+The Menu should be mobile friendly and should have a link to the home page.
+The Menu should have a dropdown for larger screens and a hamburger menu for smaller screens.
+The Menu should have a search bar for larger screens and a search icon for smaller screens.
 
+The file should be named index.html.
+
+The menu should be a dropdown menu.
+The dropdown menu should have a maximum width of 200px and should be positioned below the menu button.
+The dropdown menu should have a link to the home page.
+The dropdown menu should have a maximum height of 300px and should be scrollable if the content exceeds the height.
+The dropdown menu should have a link to the about page.
+The dropdown menu should have a link to the Feature Flag Admin page.
+The dropdown menu should have a link to the Config Server Admin page.
+The dropdown menu should have a link to the Dynamic Route Admin page.
+The dropdown menu should have a link to the contact page.
+
+The Feature Flag Admin page link on click should display the feature flags admin page in middle of the screen.
+The Feateture Flags Admin page must have two tabs, one for User Management and one more for Group Management.
+
+The Config Server Admin page link on click should display the config server admin page in middle of the screen.
+
+### Example HTML page is shown below:
+```kotlin
 import com.tk.jaavalin.config.models.Property
 import kotlinx.html.*
 import kotlinx.html.stream.appendHTML
@@ -332,3 +356,5 @@ fun propertiesListHtml(props: List<Property>): String = buildString {
         }
     }
 }
+```
+

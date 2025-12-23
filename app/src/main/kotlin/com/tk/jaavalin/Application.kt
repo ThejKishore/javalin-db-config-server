@@ -2,7 +2,7 @@ package com.tk.jaavalin
 
 import com.tk.jaavalin.config.ConfigService
 import com.tk.jaavalin.config.KubeRoutes
-import com.tk.jaavalin.config.admin.setupAdminRoutes
+import com.tk.jaavalin.config.adminView.setupAdminRoutes
 import com.tk.jaavalin.config.appModule
 import com.tk.jaavalin.config.error.ApiException
 import com.tk.jaavalin.config.error.ErrorResponse
